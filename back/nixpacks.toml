@@ -1,0 +1,15 @@
+[phases.setup]
+nixPkgs = ["nodejs_22"]
+
+[phases.install]
+# pnpm fijado (igual que packageManager en package.json). npx solo descarga pnpm,
+# sin escribir en el store de nix (es de solo lectura); las dependencias del
+# proyecto pasan por pnpm con sus reglas de pnpm-workspace.yaml.
+# --prod=false: hacen falta los devDependencies (TypeScript) para compilar.
+cmds = ["npx --yes pnpm@11.18.0 install --frozen-lockfile --prod=false"]
+
+[phases.build]
+cmds = ["npx --yes pnpm@11.18.0 run build"]
+
+[start]
+cmd = "node dist/main.js"

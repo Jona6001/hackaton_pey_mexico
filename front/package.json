@@ -1,0 +1,33 @@
+{
+  "name": "zuorden-pey-front",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Demo Hackatón México: menú por QR de mesa y cocina de Zuorden con cobro CoDi vía Pey",
+  "scripts": {
+    "dev": "next dev -p 7001",
+    "build": "next build",
+    "start": "next start -p 7001"
+  },
+  "dependencies": {
+    "lucide-react": "^1.67.0",
+    "next": "^16.4.4",
+    "qrcode-generator": "2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io-client": "^4.7.4",
+    "sonner": "^2.0.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.17",
+    "postcss": "^8.5.31",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@11.18.0"
+}

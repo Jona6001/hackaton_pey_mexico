@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Variables de marca y tema oscuro de Zuorden (Zuorden/frontend/src/app/globals.css). */
+:root {
+  --brand: 108 92 231; /* #6C5CE7 */
+  --brand-light: 162 155 254; /* #A29BFE */
+  --brand-dark: 90 75 209; /* #5A4BD1 */
+
+  --border-strong: 226 232 240;
+  --n-50: 248 250 252;
+  --n-100: 241 245 249;
+  --n-200: 226 232 240;
+  --n-300: 203 213 225;
+  --n-400: 148 163 184;
+  --n-500: 100 116 139;
+  --n-600: 71 85 105;
+  --n-700: 51 65 85;
+  --n-800: 30 41 59;
+  --n-900: 15 23 42;
+  --surface: 26 31 55;
+  --surface-light: 35 41 70;
+  --surface-border: 42 48 80;
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-neutral-900 text-neutral-100 font-sans antialiased;
+}
+
+@layer utilities {
+  .logo-shadow {
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75))
+      drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+  }
+  .glass-card {
+    @apply bg-surface border-2 border-surface-border rounded-2xl;
+  }
+  .btn-primary {
+    @apply bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl border-2 border-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-outline {
+    @apply bg-surface hover:bg-surface-light text-neutral-50 font-semibold rounded-xl border-2 border-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Ticket: al imprimir solo sale el ticket, en blanco y negro y a 80 mm. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .ticket,
+  .ticket * {
+    visibility: visible;
+  }
+  .ticket {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 80mm;
+    background: #fff !important;
+    color: #000 !important;
+    border: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

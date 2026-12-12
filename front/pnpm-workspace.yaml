@@ -1,0 +1,17 @@
+# Configuración de pnpm (copiada de Zuorden; no es un monorepo: solo ajustes de seguridad).
+
+# No instalar versiones publicadas hace menos de 24 h: los paquetes secuestrados
+# (tipo Shai-Hulud) suelen detectarse y retirarse antes de eso.
+minimumReleaseAge: 1440
+
+# Rechazar una versión que perdió la verificación de origen que tenían las anteriores.
+trustPolicy: no-downgrade
+# Excepciones revisadas a mano, siempre por versión exacta (las siguientes se revisan):
+trustPolicyExclude:
+  # La publicó el mantenedor (matteo.collina) a mano en 2024-11 sin provenance; las
+  # previas salían de GitHub Actions. Mismo hash que ya usaba el package-lock de npm.
+  - undici-types@6.21.0
+
+# Scripts de instalación de dependencias: bloqueados salvo los listados aquí.
+# true = se ejecuta; false = se ignora a propósito (no hace falta para funcionar).
+allowBuilds: {}

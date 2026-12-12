@@ -1,0 +1,28 @@
+# Configuración de pnpm (copiada de Zuorden; no es un monorepo: solo ajustes de seguridad).
+
+# No instalar versiones publicadas hace menos de 24 h: los paquetes secuestrados
+# (tipo Shai-Hulud) suelen detectarse y retirarse antes de eso.
+minimumReleaseAge: 1440
+
+# Rechazar una versión que perdió la verificación de origen que tenían las anteriores.
+trustPolicy: no-downgrade
+# Excepciones revisadas a mano, siempre por versión exacta (las siguientes se revisan):
+trustPolicyExclude:
+  # La publicó el mantenedor (matteo.collina) a mano en 2024-11 sin provenance; las
+  # previas salían de GitHub Actions. Mismo hash que ya usaba el package-lock de npm.
+  - undici-types@6.21.0
+
+# Parches de seguridad (pnpm audit) para dependencias que @nestjs/* fija en una
+# versión exacta vulnerable. Siempre dentro del mismo major.
+# ponytail: quitar cada uno cuando NestJS suba la suya.
+overrides:
+  'body-parser@<1.20.9': ^1.20.9    # DoS con cuerpo comprimido: toca cada petición JSON
+  'ws@>=8.0.0 <8.21.0': ^8.21.0     # DoS de memoria en los WebSockets de socket.io
+  'multer@<2.5.0': ^2.5.0           # DoS; hoy no se usa, pero viene con platform-express
+  'lodash@<4.17.24': ^4.18.1        # inyección en _.template (vía @nestjs/config); no existe 4.17.24
+
+# Scripts de instalación de dependencias: bloqueados salvo los listados aquí.
+# true = se ejecuta; false = se ignora a propósito (no hace falta para funcionar).
+allowBuilds:
+  # Su postinstall solo imprime un mensaje de financiamiento (opencollective).
+  '@nestjs/core': false

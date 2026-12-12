@@ -1,0 +1,20 @@
+# Dependencias y builds
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.vercel/
+
+# Variables de entorno (las de Railway y Vercel van en su panel)
+.env
+.env.*
+
+# Logs
+npm-debug.log*
+pnpm-debug.log*
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
