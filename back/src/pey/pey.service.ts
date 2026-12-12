@@ -75,7 +75,7 @@ export class PeyService {
 
   constructor(config: ConfigService) {
     this.baseUrl = config.get<string>('PEY_API_URL', 'https://api.pey.mx').replace(/\/+$/, '');
-    this.apiKey = config.getOrThrow<string>('PEY_API_KEY');
+    this.apiKey = config.get<string>('PEY_API_KEY', '').trim(); // vacía solo en local (main.ts)
     this.bankAccountId = config.get<string>('PEY_BANK_ACCOUNT_ID', '').trim();
   }
 
@@ -151,6 +151,9 @@ export class PeyService {
   }
 
   private async call<T>(method: 'GET' | 'POST', path: string, body?: object): Promise<T> {
+    if (!this.apiKey) {
+      throw new HttpException('Falta PEY_API_KEY en back/.env: sin ella no se puede cobrar. El resto de la demo funciona.', 503);
+    }
     let res: Response;
     try {
       res = await fetch(`${this.baseUrl}${path}`, {

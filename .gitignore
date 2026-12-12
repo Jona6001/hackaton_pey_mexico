@@ -9,6 +9,8 @@ dist/
 # Variables de entorno (las de Railway y Vercel van en su panel)
 .env
 .env.*
+# Las plantillas sí se suben: solo traen valores de prueba para local
+!.env.example
 
 # Logs
 npm-debug.log*

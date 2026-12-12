@@ -5,6 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { randomBytes } from 'crypto';
 import { AuthController } from './auth/auth.controller';
 import { StaffGuard } from './auth/staff.guard';
 import { PeyOrder } from './entities/pey-order.entity';
@@ -27,7 +28,9 @@ const ENTITIES = [Business, Category, Product, ProductVariant, PeyOrder];
       global: true,
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.getOrThrow<string>('JWT_SECRET'),
+        // Vacío solo en local (main.ts lo exige en producción): uno aleatorio por
+        // proceso, así que al reiniciar el backend hay que volver a iniciar sesión.
+        secret: config.get<string>('JWT_SECRET')?.trim() || randomBytes(32).toString('hex'),
         signOptions: { expiresIn: '12h' },
       }),
     }),
@@ -42,7 +45,7 @@ const ENTITIES = [Business, Category, Product, ProductVariant, PeyOrder];
           entities: ENTITIES,
           // ⚠️ Siempre false, sin variable que lo cambie: las entidades de Zuorden
           // están recortadas y apuntan a tablas de producción; synchronize borraría
-          // sus columnas. pey_orders se crea con sql/001_pey_orders.sql.
+          // sus columnas. pey_orders se crea a mano (en local: sql/demo-local.sql).
           synchronize: false,
           migrationsRun: false,
           ssl: local ? false : { rejectUnauthorized: false },

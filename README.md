@@ -12,9 +12,7 @@ El comensal escanea el QR de su mesa, pide desde el menú y la orden aparece en 
 
 Esta demo se basa en **[Zuorden](https://zuorden.com)**, un punto de venta para restaurantes del mismo autor.
 
-## Qué existía y qué se construyó
-
-###  Ya existía en Zuorden (antes del hackatón)
+### Ya existía en Zuorden (antes del hackatón)
 
 - Menú por QR de mesa, carrito y seguimiento del pedido
 - Tablero de cocina en tiempo real (pendiente → en proceso → listo)
@@ -88,89 +86,55 @@ El push y el QR necesitan que quien paga tenga **CoDi activado en la app de su b
 
 ---
 
-## Correrlo en local
+## Probarlo en tu computadora
 
-Requisitos: **Node 22+** y **pnpm 11** .
+Requisitos: **Node 22+**, **pnpm 11** y un Postgres (con Docker es un comando).
 
-1. Corre en el SQL editor de Supabase, en orden y una sola vez: [back/sql/001_pey_orders.sql](back/sql/001_pey_orders.sql), [back/sql/002_pey_link.sql](back/sql/002_pey_link.sql) y [back/sql/003_cancelar.sql](back/sql/003_cancelar.sql).
-2. Llena en `back/.env` las variables `BUSINESS_ID` y `PEY_API_KEY`.
-3. Arranca los dos proyectos:
+No necesitas acceso a la base de Zuorden ni una API key de Pey: el repo trae una base de demo ("Taquería Demo", productos de $0.01) y un `.env` de prueba con el usuario de cocina.
 
-```bash
-# Terminal 1 — API en http://localhost:4001/api
-cd back
-pnpm install
-pnpm start:dev
+1. **Base de demo:**
+   ```bash
+   docker compose up -d
+   ```
+   Sin Docker: crea un proyecto gratis en Supabase, pega [back/sql/demo-local.sql](back/sql/demo-local.sql) en su SQL editor y pon su cadena de conexión en `DATABASE_URL`. El script se niega a correr en una base que ya tenga datos.
+2. **Variables de prueba:**
+   ```bash
+   cp back/.env.example back/.env
+   ```
+   El front no necesita `.env` en local ([front/.env.example](front/.env.example) muestra sus dos variables).
+3. **Arranca los dos proyectos:**
+   ```bash
+   # Terminal 1 — API en http://localhost:4001/api
+   cd back
+   pnpm install
+   pnpm start:dev
 
-# Terminal 2 — App en http://localhost:7001
-cd front
-pnpm install
-pnpm dev
-```
+   # Terminal 2 — App en http://localhost:7001
+   cd front
+   pnpm install
+   pnpm dev
+   ```
 
 - Inicio (elegir comensal o staff): <http://localhost:7001>
 - Menú del comensal: <http://localhost:7001/menu?mesa=1>
-- Cocina: <http://localhost:7001/login> (credenciales en `back/.env`: `STAFF_EMAIL` y `STAFF_PASSWORD`)
+- Cocina: <http://localhost:7001/login>
 
-Se usan los puertos 4001 y 7001 para no chocar con Zuorden local (3001 y 6001).
+**Usuario de cocina:** `cocina@zuorden.demo` · contraseña `Pey-4a55ea-3873`
 
----
-
-## Despliegue (un repo, dos servicios)
-
-| Servicio | Plataforma | Root Directory | Build / Start |
-|---|---|---|---|
-| `back/` | Railway | `back` | `railway.json`: `pnpm run build` → `node dist/main.js`, health check `/health` |
-| `front/` | Vercel | `front` | Next.js detectado automáticamente |
-
-### Variables de entorno
-
-No hay `.env.example`. Los `.env` locales no se suben a git, y en cada plataforma las variables se capturan en su panel.
-
-**Railway (`back/`)**
-
-| Variable | Qué es |
-|---|---|
-| `DATABASE_URL` | Postgres de Supabase (la misma base de Zuorden) |
-| `BUSINESS_ID` | id del negocio en `businesses` cuyos productos se muestran |
-| `PEY_API_URL` | `https://api.pey.mx` |
-| `PEY_API_KEY` | API key de Pey (solo en el servidor) |
-| `PEY_BANK_ACCOUNT_ID` | Opcional: cuenta destino en Pey (ULID). Vacío = la de la API key |
-| `PEY_MAX_AMOUNT` | Tope por cobro en MXN (`1` mientras se usa la cuenta de prueba) |
-| `JWT_SECRET` | Secreto de la sesión de cocina |
-| `STAFF_EMAIL` / `STAFF_PASSWORD` | Credenciales de cocina para los jueces |
-| `CORS_ORIGIN` | URL de Vercel (acepta varias, separadas por coma) |
-| `FRONT_URL` | URL de Vercel: a dónde regresa Pey después del link de pago (debe ser https) |
-| `NODE_ENV` | `production` |
-
-`PORT` la pone Railway.
-
-**Vercel (`front/`)**
-
-| Variable | Qué es |
-|---|---|
-| `NEXT_PUBLIC_API_URL` | `https://<tu-app>.up.railway.app/api` |
-| `NEXT_PUBLIC_WS_URL` | `https://<tu-app>.up.railway.app` |
+Sin API key de Pey todo funciona (menú, pedidos, cocina, cancelar) menos cobrar: los cobros muestran el aviso "Falta PEY_API_KEY". Para ver cobros CoDi reales, usa la app desplegada o pon tu propia API key de Pey en `PEY_API_KEY` 
 
 ---
 
-## Estructura
+## Seguridad
 
-```
-back/
-  sql/001_pey_orders.sql       tabla nueva
-  sql/002_pey_link.sql         link de pago (tarjeta)
-  sql/003_cancelar.sql         pedidos cancelados
-  src/pey/pey.service.ts       cliente de la API de Pey            (nuevo)
-  src/pey/pey.poller.ts        revisa los cobros cada 3 s          (nuevo)
-  src/orders/                  pedidos, cobro y tiempo real
-  src/entities/                tablas de Zuorden (solo lectura) + pey_orders
-  src/auth/                    sesión de cocina
-front/
-  src/app/page.tsx             inicio: comensal o staff
-  src/app/menu/page.tsx        menú del comensal (/menu?mesa=N)
-  src/app/cocina/page.tsx      tablero + cobro con Pey
-  src/components/CobroCodi.tsx push / QR / tarjeta / espera / ticket (nuevo)
-```
+
+- **Precios y total salen de la base.** El backend rechaza cualquier campo extra, como un precio o un total enviado por el navegador.
+- **Cocina requiere sesión** (JWT de 12 h) en la API y en el tiempo real. Un token falso, vencido o sin firma recibe 401, y al vencer el token, la pantalla de cocina deja de recibir pedidos.
+- El comensal solo ve **su** pedido, por un id imposible de adivinar. Del celular solo se guardan los últimos 4 dígitos.
+- **Límites:** 5 intentos de login por minuto, 10 pedidos y 5 cobros por minuto por IP, y 3 cobros push por celular cada 10 minutos (para que nadie mande cobros a números ajenos). Ningún cobro pasa de `PEY_MAX_AMOUNT`.
+- En producción el backend no arranca sin `PEY_API_KEY`, `CORS_ORIGIN`, un `JWT_SECRET` de 32+ caracteres y una contraseña de cocina de 10+.
+- El front manda cabeceras contra *clickjacking* e inyección de `<base>`/`<object>`, y los QR se generan en el navegador, sin servicios externos.
+
+---
 
 Zuorden © 2026 · Desarrollado por [Makitreal Devs](https://makitrealdevs.com)

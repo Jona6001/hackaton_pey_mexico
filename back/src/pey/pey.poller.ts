@@ -35,7 +35,7 @@ export class PeyPoller {
     } catch (err) {
       const msg = (err as Error).message;
       if (msg !== this.lastError) {
-        const hint = msg.includes('pey_orders') ? ' → corre back/sql/001_pey_orders.sql en Supabase' : '';
+        const hint = msg.includes('pey_orders') ? ' → falta la tabla pey_orders (en local: back/sql/demo-local.sql)' : '';
         this.log.warn(`No se pudieron leer los cobros en espera: ${msg}${hint}`);
       }
       this.lastError = msg;

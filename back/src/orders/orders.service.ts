@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, MoreThan, Repository } from 'typeorm';
@@ -13,6 +13,13 @@ const PUSH_SECONDS = 360;
 const QR_SECONDS = 600;
 /** El link de Pey no expira; se deja de revisar a los 30 min (ponytail: webhook payment_link.status_updated). */
 const LINK_SECONDS = 1800;
+/**
+ * Pushes por celular cada 10 min. El cobro es público (lo usa el comensal),
+ * así que esto evita usar la demo para mandar solicitudes a números ajenos.
+ * ponytail: en memoria; con varias instancias del backend iría en la base.
+ */
+const PUSH_PER_PHONE = 3;
+const PUSH_WINDOW_MS = 10 * 60 * 1000;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 /** Concepto CoDi solo en ASCII, por si el banco no acepta acentos ni símbolos. */
@@ -62,7 +69,7 @@ export class OrdersService {
     private readonly gateway: OrdersGateway,
   ) {
     this.businessId = config.getOrThrow<string>('BUSINESS_ID');
-    // Vacío o 0 = sin tope (cuando la cuenta destino ya sea la tuya).
+    // Vacío o 0 = sin tope.
     this.maxAmount = Number(config.get<string>('PEY_MAX_AMOUNT', '1')) || Infinity;
     // A dónde regresa Pey después del link de pago. Pey exige https: en local
     // (http://localhost) el regreso a https://localhost no carga, pero el pago
@@ -203,6 +210,12 @@ export class OrdersService {
     order.peyLinkUrl = null;
     if (method === 'push') {
       if (!phone) throw new BadRequestException('Falta el celular.');
+      if (!this.allowPush(phone)) {
+        throw new HttpException(
+          'Ya se enviaron varios cobros a ese celular. Espera unos minutos o paga con QR o tarjeta.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
       const res = await this.pey.createPush(phone, charge);
       order.peyTransactionId = res.transactionId;
       order.peyCodiId = res.codiId;
@@ -216,6 +229,8 @@ export class OrdersService {
     } else {
       const back = `${this.frontUrl}/menu${order.tableLabel ? `?mesa=${encodeURIComponent(order.tableLabel)}` : ''}`;
       const res = await this.pey.createLink(charge, back);
+      // La URL se pinta como enlace en el navegador: solo https.
+      if (!/^https:\/\//i.test(res.url ?? '')) throw new HttpException('Pey no devolvió un link de pago válido.', HttpStatus.BAD_GATEWAY);
       order.peyCodiId = res.id;
       order.peyLinkUrl = res.url;
       order.peyExpiresAt = new Date(Date.now() + LINK_SECONDS * 1000);
@@ -248,6 +263,20 @@ export class OrdersService {
   /** Cobros en espera de este negocio, para el poller. */
   waiting() {
     return this.orders.find({ where: { businessId: this.businessId, paymentStatus: 'waiting' } });
+  }
+
+  private readonly pushes = new Map<string, number[]>();
+
+  /** true si a ese celular le quedan pushes en la ventana; si sí, cuenta este. */
+  private allowPush(phone: string) {
+    const now = Date.now();
+    if (this.pushes.size > 500) {
+      for (const [p, times] of this.pushes) if (now - times[times.length - 1] > PUSH_WINDOW_MS) this.pushes.delete(p);
+    }
+    const recent = (this.pushes.get(phone) ?? []).filter((t) => now - t < PUSH_WINDOW_MS);
+    if (recent.length >= PUSH_PER_PHONE) return false;
+    this.pushes.set(phone, [...recent, now]);
+    return true;
   }
 
   private async get(id: string) {

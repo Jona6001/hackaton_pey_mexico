@@ -11,6 +11,10 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          // CSP sin nonces (guía de Next): bloquea iframes ajenos, <base> y <object>
+          // inyectados y formularios hacia otros sitios. No limita scripts ni
+          // conexiones, para no romper el socket ni las imágenes del menú.
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" },
         ],
       },
     ];

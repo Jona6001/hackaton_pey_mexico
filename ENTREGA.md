@@ -1,6 +1,4 @@
-# Texto para el formulario de entrega
-
-> Reemplaza lo que está entre `< >` antes de pegarlo. Las instrucciones tienen menos de 1000 palabras.
+# Zuorden × Pey: cómo probarlo
 
 ---
 
@@ -20,11 +18,12 @@
 - **Menú del cliente (sin sesión):** `<URL de Vercel>/menu?mesa=1`
 - **Cocina y cobro:** `<URL de Vercel>/login`
   - Correo: `cocina@zuorden.demo`
-  - Contraseña: `<STAFF_PASSWORD>`
+  - Contraseña: `Pey-4a55ea-3873`
+- **En tu computadora (desde GitHub):** sigue "Probarlo en tu computadora" del README. Usa una base de demo y el mismo usuario de cocina; para cobros CoDi reales usa la app desplegada.
 
 ### Monto de prueba
 
-Los productos cuestan **$0.01 MXN**. Mientras se activa la cuenta propia, los cobros llegan a la **cuenta de pruebas de Pey del hackatón**, que no devuelve los pagos. Por seguridad, el sistema rechaza cualquier cobro mayor a $1.00.
+Los productos cuestan **$0.01 MXN**. Los cobros llegan a la **cuenta de pruebas de Pey del hackatón**, que no devuelve los pagos. Por seguridad, el sistema rechaza cualquier cobro mayor a $1.00.
 
 **Requisito para pagar con CoDi:** el celular de quien paga debe tener **CoDi activado en la app de su banco**. Si no lo tiene, Pey responde "El teléfono no está registrado en Banxico" y la pantalla lo muestra. Sin CoDi, usa **Tarjeta**: abre la página de pago de Pey y acepta débito o crédito.
 
@@ -38,7 +37,7 @@ Los productos cuestan **$0.01 MXN**. Mientras se activa la cuenta propia, los co
    - **Tarjeta (link de Pey):** se abre la página de pago de Pey (botón o QR para el celular) y se paga con débito o crédito.
 4. **Aprueba el pago** en la app de tu banco, o termina el pago con tarjeta. El push expira en 6 minutos, el QR en 10 y el link en 30.
 
-### Qué deben ver al confirmarse el pago
+### Qué vas a ver al confirmarse el pago
 
 - En unos 3 segundos, sin recargar, la tarjeta de la orden en cocina cambia de **"Esperando pago"** a **"Pagado"**, con timbre y aviso.
 - En el celular del cliente aparece **"¡Pagado con CoDi!"** (o **"con tarjeta"**) con el ticket: artículos, total, método, **folio CoDi o link de Pey** y **transacción de Pey**. El ticket se puede imprimir.

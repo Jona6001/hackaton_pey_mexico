@@ -1,0 +1,14 @@
+# Base de demo para probar la app en tu computadora:   docker compose up -d
+# Crea un Postgres con los datos de back/sql/demo-local.sql (solo la primera vez)
+# y coincide con DATABASE_URL de back/.env.example.
+# Si tu computadora ya usa el puerto 5432 (por ejemplo, otro Postgres), cambia
+# "5432:5432" por "5433:5432" y el puerto en DATABASE_URL de back/.env.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./back/sql/demo-local.sql:/docker-entrypoint-initdb.d/demo-local.sql:ro

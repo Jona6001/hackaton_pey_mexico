@@ -1,4 +1,4 @@
-/** Pedido de la demo con su cobro CoDi. Tabla nueva (sql/001_pey_orders.sql). */
+/** Pedido de la demo con su cobro de Pey. Tabla nueva (esquema en sql/demo-local.sql). */
 import { Column, CreateDateColumn, Entity, Generated, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
 /** Flujo de cocina. Aparte, `cancelled` solo se pone con "Cancelar pedido". */
