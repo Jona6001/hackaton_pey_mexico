@@ -2,43 +2,43 @@
 
 Demo para el **Hackatón México** (SpaceXAI · Pey · AIBM), en la ruta *negocios que cobran y entregan*.
 
-El comensal escanea el QR de su mesa, pide desde el menú y la orden aparece en el tablero de cocina. La orden se cobra con **CoDi a través de la API de Pey**: una solicitud de cobro llega al celular del cliente, o se muestra un QR CoDi en la pantalla de cocina. Cuando Pey confirma el pago, la orden pasa sola a **Pagado** en cocina y en el celular del cliente, y se genera el ticket.
+El comensal escanea el QR de su mesa, pide desde el menú y la orden aparece en el tablero de cocina. La orden se cobra con **CoDi a través de la API de Pey**: llega una solicitud de cobro al celular del cliente o se muestra un QR CoDi en la pantalla de cocina. Cuando Pey confirma el pago, la orden cambia sola a **Pagado** en la cocina y en el celular del cliente, y se genera el ticket.
 
-**Pago → acción → resultado visible:** cobro CoDi real → Pey confirma → la orden cambia a pagada en vivo y sale el ticket.
+**Pago → acción → resultado visible:** cobro CoDi real → Pey confirma → la orden pasa a pagada en vivo y sale el ticket.
 
 ---
 
 ## Qué existía y qué se construyó en el hackatón
 
-Esta demo se basa en **[Zuorden](https://zuorden.com)**, un punto de venta para restaurantes del mismo autor.
+Esta demo parte de **[Zuorden](https://zuorden.com)**, un punto de venta para restaurantes que ya existía antes del hackatón.
 
-### Ya existía en Zuorden (antes del hackatón)
+### Ya existía (antes del hackatón)
 
 - Menú por QR de mesa, carrito y seguimiento del pedido
 - Tablero de cocina en tiempo real (pendiente → en proceso → listo)
 - Ticket de la orden
-- Catálogo de productos en Supabase
+- Catálogo de productos
 
 ### Construido durante el hackatón (14 nov – 15 dic 2026)
 
-**Cobro CoDi con la API de Pey**
-- Push al celular del cliente: `POST /codi/pn`
-- QR de cobro en pantalla: `POST /codi/qr`
-- Link de pago de Pey para pagar con tarjeta, sin CoDi: `POST /payment-link/create`
+**Cobro con la API de Pey**
+- Push CoDi al celular del cliente: `POST /codi/pn`
+- QR CoDi en pantalla: `POST /codi/qr`
+- Link de pago para pagar con tarjeta, sin CoDi: `POST /payment-link/create`
 
 **Confirmación automática del pago**
-- Consulta de estado cada 3 s: `GET /transaction/{id}`, `GET /transaction/codi/qr/{id}` y `GET /payment-link/{id}`
-- La orden cambia sola a **pagada** cuando Pey confirma el cobro
+- Consulta del estado cada 3 s: `GET /transaction/{id}`, `GET /transaction/codi/qr/{id}` y `GET /payment-link/{id}`
+- La orden pasa sola a **pagada** cuando Pey confirma el cobro
 
 **Ticket con datos del cobro**
 - Incluye el folio CoDi y el ID de transacción de Pey
 
 **Soporte para la demo**
-- Tabla `pey_orders` para ligar órdenes con transacciones
-- Sesión de cocina para la demo
+- Registro que liga cada orden con su cobro en Pey
+- Sesión de cocina
 - Tope de monto para pruebas
 
-Este repositorio es nuevo. Del código de Zuorden se reutilizaron el diseño (paleta, tipografía, logos), el helper de QR y versiones recortadas del menú, el carrito, el tablero y la tarjeta de orden. Los productos se leen de la base real de Zuorden. **Toda la integración con CoDi y Pey es nueva.**
+El repositorio es nuevo. De Zuorden se reutilizaron el diseño (paleta, tipografía y logos), el generador de QR y versiones reducidas del menú, el carrito, el tablero y la tarjeta de orden. **Toda la integración con CoDi y Pey es nueva.**
 
 ---
 
@@ -67,41 +67,34 @@ Este repositorio es nuevo. Del código de Zuorden se reutilizaron el diseño (pa
               · guarda la relación orden ↔ cobro
 ```
 
-**Flujo del cobro:** el comensal pide → la cocina cobra con CoDi → Pey confirma el pago → la orden pasa a *pagada* y la pantalla se actualiza sola.
-
-- **La API key de Pey solo vive en el backend.** El front nunca la ve.
-- **El monto siempre sale de la base.** El navegador manda qué productos y cuántos, nunca precios.
-- **Tope de seguridad** (`PEY_MAX_AMOUNT`): el backend no cobra órdenes que pasen de ese monto, para proteger la cuenta de prueba (esos pagos no se devuelven).
-- **`synchronize` de TypeORM fijo en `false`**: las entidades de Zuorden están recortadas y apuntan a tablas de producción.
-
 ### Flujo de cobro
 
-1. `POST /api/orders/:id/pago` con `{ method: 'push', phone }`, `{ method: 'qr' }` o `{ method: 'link' }`.
-2. El backend llama a Pey (`/codi/pn`, `/codi/qr` o `/payment-link/create`), guarda el id del cobro y deja la orden en `waiting`.
-3. `PeyPoller` consulta cada 3 s: `GET /transaction/{id}` (push), `GET /transaction/codi/qr/{id}` (QR) o `GET /payment-link/{id}` (link).
-4. Si el resultado es `PAID`, la orden pasa a `paid` con un `UPDATE … WHERE payment_status='waiting'` (sin avisos dobles) y se emite `orderUpdated` a cocina y al comensal.
-5. Si no se paga antes de expirar (6 min para el push, 10 min para el QR, 30 min para el link), pasa a `expired` y se puede reintentar.
+1. En cocina se elige cómo cobrar: **push** al celular, **QR** en pantalla o **link** de pago.
+2. El backend crea el cobro en Pey, guarda su id y deja la orden en espera de pago.
+3. Cada 3 s el backend consulta a Pey el estado del cobro.
+4. Cuando Pey responde `PAID`, la orden cambia a **pagada** (una sola vez, sin avisos duplicados) y la cocina y el comensal lo ven en vivo.
+5. Si el cobro vence sin pagarse (6 min el push, 10 min el QR, 30 min el link), la orden queda como **expirada** y se puede volver a cobrar.
 
-El push y el QR necesitan que quien paga tenga **CoDi activado en la app de su banco**. El link de pago no: se paga con tarjeta de débito o crédito en la página de Pey.
+Para el push y el QR, quien paga necesita tener **CoDi activado en la app de su banco**. El link de pago no lo requiere: se paga con tarjeta de débito o crédito en la página de Pey.
 
 ---
 
 ## Probarlo en tu computadora
 
-Requisitos: **Node 22+**, **pnpm 11** y un Postgres (con Docker es un comando).
+Requisitos: **Node 22+**, **pnpm 11** y un Postgres (con Docker basta un comando).
 
-No necesitas acceso a la base de Zuorden ni una API key de Pey: el repo trae una base de demo ("Taquería Demo", productos de $0.01) y un `.env` de prueba con el usuario de cocina.
+No necesitas una API key de Pey ni acceso a ninguna base externa: el repo trae una base de demo ("Taquería Demo", con productos de $0.01) y un `.env` de ejemplo con el usuario de cocina.
 
 1. **Base de demo:**
    ```bash
    docker compose up -d
    ```
-   Sin Docker: crea un proyecto gratis en Supabase, pega [back/sql/demo-local.sql](back/sql/demo-local.sql) en su SQL editor y pon su cadena de conexión en `DATABASE_URL`. El script se niega a correr en una base que ya tenga datos.
-2. **Variables de prueba:**
+   Sin Docker: crea un proyecto gratis en Supabase, pega [back/sql/demo-local.sql](back/sql/demo-local.sql) en su editor SQL y pon su cadena de conexión en `DATABASE_URL`. El script no corre si la base ya tiene datos.
+2. **Variables de ejemplo:**
    ```bash
    cp back/.env.example back/.env
    ```
-   El front no necesita `.env` en local ([front/.env.example](front/.env.example) muestra sus dos variables).
+   En local el front no necesita `.env` ([front/.env.example](front/.env.example) muestra sus dos variables).
 3. **Arranca los dos proyectos:**
    ```bash
    # Terminal 1 — API en http://localhost:4001/api
@@ -115,26 +108,33 @@ No necesitas acceso a la base de Zuorden ni una API key de Pey: el repo trae una
    pnpm dev
    ```
 
-- Inicio (elegir comensal o staff): <http://localhost:7001>
+- Inicio (elegir comensal o cocina): <http://localhost:7001>
 - Menú del comensal: <http://localhost:7001/menu?mesa=1>
 - Cocina: <http://localhost:7001/login>
 
-**Usuario de cocina:** `cocina@zuorden.demo` · contraseña `Pey-4a55ea-3873`
+**Usuario de cocina (demo):**
 
-Sin API key de Pey todo funciona (menú, pedidos, cocina, cancelar) menos cobrar: los cobros muestran el aviso "Falta PEY_API_KEY". Para ver cobros CoDi reales, usa la app desplegada o pon tu propia API key de Pey en `PEY_API_KEY` 
+Correo: `cocina@zuorden.demo`
+Contraseña: `Pey-4a55ea-3873`
+
+
+Vienen ya configurados en `back/.env.example` (`STAFF_EMAIL` y `STAFF_PASSWORD`).
+
+Sin API key de Pey todo funciona (menú, pedidos, cocina, cancelar) excepto cobrar: los cobros muestran el aviso "Falta PEY_API_KEY". Para ver cobros CoDi reales, usa la demo desplegada o pon tu propia API key de Pey en `PEY_API_KEY`.
 
 ---
 
 ## Seguridad
 
-
-- **Precios y total salen de la base.** El backend rechaza cualquier campo extra, como un precio o un total enviado por el navegador.
-- **Cocina requiere sesión** (JWT de 12 h) en la API y en el tiempo real. Un token falso, vencido o sin firma recibe 401, y al vencer el token, la pantalla de cocina deja de recibir pedidos.
-- El comensal solo ve **su** pedido, por un id imposible de adivinar. Del celular solo se guardan los últimos 4 dígitos.
-- **Límites:** 5 intentos de login por minuto, 10 pedidos y 5 cobros por minuto por IP, y 3 cobros push por celular cada 10 minutos (para que nadie mande cobros a números ajenos). Ningún cobro pasa de `PEY_MAX_AMOUNT`.
-- En producción el backend no arranca sin `PEY_API_KEY`, `CORS_ORIGIN`, un `JWT_SECRET` de 32+ caracteres y una contraseña de cocina de 10+.
-- El front manda cabeceras contra *clickjacking* e inyección de `<base>`/`<object>`, y los QR se generan en el navegador, sin servicios externos.
+- **La API key de Pey solo está en el backend.** El navegador nunca la ve.
+- **Los precios y el total se calculan con la base de datos.** El navegador solo manda qué productos y cuántos; el backend rechaza cualquier precio o total que venga de fuera.
+- **Tope por cobro** (`PEY_MAX_AMOUNT`): el backend no genera cobros mayores a ese monto.
+- **La cocina requiere sesión**, tanto en la API como en el tiempo real. Si el token es falso, está vencido o no tiene firma, el acceso se rechaza.
+- **Cada comensal solo ve su propio pedido**, que se identifica con un id imposible de adivinar. Del celular solo se guardan los últimos 4 dígitos.
+- **Límites de uso** en el login, los pedidos y los cobros, más un límite de cobros push por número, para que nadie pueda mandar cobros a celulares ajenos.
+- En producción el backend no arranca si falta alguna configuración crítica o si las claves son débiles.
+- El front envía cabeceras de protección contra *clickjacking* e inyección de contenido, y los QR se generan en el navegador, sin servicios externos.
 
 ---
 
-Zuorden © 2026 · Desarrollado por [Makitreal Devs](https://makitrealdevs.com)
+Zuorden © 2026
